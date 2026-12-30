@@ -16,6 +16,20 @@ Parameters:
       - x86_64
       - arm64
     Default: x86_64
+  AuthorizerRoleArn:
+    Type: String
+    Default: ''
+    Description: Existing execution role ARN for the authorizer. Leave empty to create a role.
+    AllowedPattern: '^$|^arn:[^:]+:iam::[0-9]{12}:role/.+$'
+  EC2InstanceStarterRoleArn:
+    Type: String
+    Default: ''
+    Description: Existing execution role ARN for the EC2 starter. Leave empty to create a role.
+    AllowedPattern: '^$|^arn:[^:]+:iam::[0-9]{12}:role/.+$'
+
+Conditions:
+  CreateAuthorizerRole: !Equals [!Ref AuthorizerRoleArn, '']
+  CreateEC2InstanceStarterRole: !Equals [!Ref EC2InstanceStarterRoleArn, '']
 
 Globals:
   Function:
@@ -39,6 +53,7 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: auth.lambda_handler
+      Role: !If [CreateAuthorizerRole, !Ref 'AWS::NoValue', !Ref AuthorizerRoleArn]
       Runtime: python3.14
       Architectures:
         - !Ref LambdaArchitecture
@@ -60,6 +75,7 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: app.lambda_handler
+      Role: !If [CreateEC2InstanceStarterRole, !Ref 'AWS::NoValue', !Ref EC2InstanceStarterRoleArn]
       Runtime: python3.14
       Architectures:
         - !Ref LambdaArchitecture
@@ -90,5 +106,8 @@ Outputs:
     Description: "API Gateway endpoint URL for Prod stage for EC2 Instance Starter function"
     Value: !Sub "https://${EC2InstanceStarterApi}.execute-api.${AWS::Region}.amazonaws.com/v1/start/"
   EC2InstanceStarterIamRoleArn:
-    Description: "Implicit IAM Role created for EC2 Instance Starter function"
-    Value: !GetAtt EC2InstanceStarterRole.Arn
+    Description: "Execution role used by the EC2 Instance Starter function"
+    Value: !If
+      - CreateEC2InstanceStarterRole
+      - !GetAtt EC2InstanceStarterRole.Arn
+      - !Ref EC2InstanceStarterRoleArn

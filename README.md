@@ -56,12 +56,15 @@ The third command will package and deploy this application to AWS, with a series
 - **Parameter IsSkippedAuthorizer**:
     - 認証認可処理をスキップする場合は真を表す真偽値設定です。
     - スキップしたい場合は `true` を入力してください（デフォルト値は `false` です）。
+- **Parameter AuthorizerRoleArn** / **Parameter EC2InstanceStarterRoleArn**
+    - 既存のLambda実行ロールを使用する場合は、各関数のロールARNを指定してください。空欄にした関数には、従来どおりSAMが実行ロールを作成します。
+    - IAMロールを新規作成できない環境では、両方のARNを指定してください。デプロイに使用するロールには対象ロールの `iam:PassRole` 権限が必要です。
+    - 各ロールはLambdaを信頼し、ログを出力できる必要があります。既存ロールのポリシーは変更されません。[template.yaml](template.yaml) の各関数の `Policies` を参考に、AuthorizerにはIAMユーザーとアクセスキーの一覧取得、EC2InstanceStarterには対象インスタンスの起動とインスタンス情報の取得を許可してください。
 - **Confirm changes before deploy**:
     - yesの場合、チェンジセット（CloudFormationスタックの差分一覧）を確認してからデプロイします。
     - noの場合、 `pipenv run deploy` ごとに確認する手間を省けます（が、差分が確認できないため思わぬリソースを作成してしまうかもしれません）。
 - **Allow SAM CLI IAM role creation**:
-    - IAMロールの作成を許可する必要があるため、こちらはyesを入力してください。
-    - capabilities設定には `CAPABILITY_IAM` を指定してください。
+    - SAMに実行ロールを作成させる場合はyesを入力し、capabilities設定には `CAPABILITY_IAM` を指定してください。
 - **Save arguments to samconfig.toml**:
     - yesにすると、次回以降はsamconfig.tomlファイルの設定内容を元にデプロイするため、 `pipenv run deploy` のみ（`--guided` オプション無し）でデプロイできます。保存することをオススメします。
 
